@@ -134,14 +134,14 @@ pub fn make_test_vector(scheme: Scheme, num_signers: usize) -> VerifyInput {
 }
 
 /// The `ReceiveInput` the LEZ engine hands an actor for a root call from the
-/// transaction itself: no sender, not authorized, empty pre-state, with the
+/// transaction itself: no sender, no grants, empty pre-state, with the
 /// borsh-encoded `VerifyInput` as the message. The receiver addresses are
 /// arbitrary; the guests never read them.
 pub fn receive_input(input: &VerifyInput) -> ReceiveInput {
     ReceiveInput {
         receiver: Actor::new(AccountId::new([0x11; 32]), AccountId::new([0x22; 32])),
         from: None,
-        is_authorized: false,
+        grants: std::collections::BTreeSet::new(),
         pre_state: ActorState::empty(),
         message: borsh::to_vec(input).expect("borsh-encode VerifyInput"),
     }
