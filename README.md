@@ -63,76 +63,110 @@ the `performance` governor, inside a rootless podman container (no
 cgroup CPU or memory limits, never throttled). While proving, the CPU
 sits at its 100 °C limit (`k10temp` Tctl) and runs all cores at
 ~3.7 GHz (5.26 GHz max), so prove time depends on cooling. Other host
-activity averaged 0.7–0.9 of 16 cores during the two monitored
-`dcbd318` runs (see [Run-to-run variance](#run-to-run-variance)) and
-0.6–0.7 during the two v0.4.1 E2E runs; the `98c3f9e` E2E run had much
-more (see below).
-**Stack:** LEZ `dev` @ [`dcbd318f0`](https://github.com/logos-blockchain/logos-execution-zone/commit/dcbd318f0f2ef601fc93e67e0dabc49895d811ef)
-(the v0.4 actor model, pre-release) for the local-prove and
-public-execution numbers. The crate now pins LEZ
+activity averaged 0.6–1.2 of 16 cores during the v0.4.1 runs and
+0.7–0.9 during the monitored `dcbd318` runs (see
+[Run-to-run variance](#run-to-run-variance)); the `98c3f9e` E2E run had
+much more (see below).
+**Stack:** LEZ
 [**v0.4.1**](https://github.com/logos-blockchain/logos-execution-zone/commit/347821138182b9daf09b5a8472ef003d959f51b2)
-(`3478211`, the v0.4 release line, which includes the fee
-optimizations of logos-blockchain/logos-execution-zone#1146 as
-`f91a770`), where our guests' cycle counts are within 160 user cycles
-of `dcbd318f0` and the [E2E numbers](#end-to-end-private-tx-time-against-a-local-lez-sequencer)
-were measured; risc0-zkvm 3.1.0 with r0vm 3.1.0, risc0 guest toolchain
+(`3478211`, the v0.4 release, which includes the fee optimizations of
+logos-blockchain/logos-execution-zone#1146 as `f91a770`) for every
+current number. Earlier numbers at LEZ `dev` @
+[`dcbd318f0`](https://github.com/logos-blockchain/logos-execution-zone/commit/dcbd318f0f2ef601fc93e67e0dabc49895d811ef)
+(the v0.4 actor model, pre-release) are kept for comparison.
+risc0-zkvm 3.1.0 with r0vm 3.1.0, risc0 guest toolchain
 Rust 1.94.1, host Rust 1.98.1. Same tight `[profile.release]` as before
 ([Pass 3](#optimization-passes)).
 
-| scheme | N | total cycles | user cycles | segments | prove time (median) | range | receipt size (B) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `noop` | 1 | 32 768 | 7 201 | 1 | 4.3 s (~0:04) | 3.9–4.4 s | 210 058 |
-| `ecdsa-secp256k1` | 1 | 524 288 | 311 082 | 1 | 137.5 s (~2:18) | 114.9–140.7 s | 491 815 |
-| `ecdsa-secp256k1` | 3 | 1 048 576 | 905 444 | 1 | 207.6 s (~3:28) | 207.6–211.4 s | 505 483 |
-| `schnorr-secp256k1` | 1 | 524 288 | 278 821 | 1 | 66.1 s (~1:06) | 64.9–68.4 s | 268 680 |
-| `schnorr-secp256k1` | 3 | 1 048 576 | 822 978 | 1 | 147.5 s (~2:27) | 133.6–157.1 s | 282 344 |
-| `ed25519` | 1 | 1 048 576 | 825 288 | 1 | 138.8 s (~2:19) | 127.5–139.4 s | 281 928 |
-| `ed25519` | 3 | 3 145 728 | 2 462 279 | 3 | 390.4 s (~6:30) | 382.5–416.2 s | 845 076 |
-| `ecdsa-p256` | 1 | 262 144 | 205 310 | 1 | 31.9 s (~0:32) | 31.7–33.1 s | 256 458 |
-| `ecdsa-p256` | 3 | 1 048 576 | 592 783 | 1 | 130.8 s (~2:11) | 127.8–134.8 s | 282 350 |
-| `lms` | 1 | 3 145 728 | 2 659 761 | 3 | 398.6 s (~6:39) | 381.7–420.6 s | 847 180 |
-| `lms` | 3 | 8 519 680 | 8 130 131 | 9 | 1116.8 s (~18:37) | 1055.6–1242.1 s | 2 503 648 |
+Measured on 2026-12-04 at v0.4.1:
+
+| scheme | N | total cycles | user cycles | segments | prove time (median of 3) | range | receipt size (B) | `dcbd318` median |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `noop` | 1 | 65 536 | 7 255 | 1 | 8.7 s (~0:09) | 8.0–10.6 s | 221 712 | 4.3 s |
+| `ecdsa-secp256k1` | 1 | 524 288 | 311 136 | 1 | 116.5 s (~1:56) | 115.6–125.7 s | 491 821 | 137.5 s |
+| `ecdsa-secp256k1` | 3 | 1 048 576 | 905 543 | 1 | 183.3 s (~3:03) | 182.0–197.5 s | 505 489 | 207.6 s |
+| `schnorr-secp256k1` | 1 | 524 288 | 278 967 | 1 | 70.0 s (~1:10) | 64.9–71.0 s | 268 686 | 66.1 s |
+| `schnorr-secp256k1` | 3 | 1 048 576 | 823 124 | 1 | 138.8 s (~2:19) | 130.8–144.0 s | 282 350 | 147.5 s |
+| `ed25519` | 1 | 1 048 576 | 825 434 | 1 | 133.2 s (~2:13) | 131.2–140.7 s | 281 934 | 138.8 s |
+| `ed25519` | 3 | 3 145 728 | 2 462 425 | 3 | 423.3 s (~7:03) | 390.6–513.7 s | 845 082 | 390.4 s |
+| `ecdsa-p256` | 1 | 262 144 | 205 364 | 1 | 34.3 s (~0:34) | 32.1–36.2 s | 256 464 | 31.9 s |
+| `ecdsa-p256` | 3 | 1 048 576 | 592 882 | 1 | 145.4 s (~2:25) | 139.6–159.5 s | 282 356 | 130.8 s |
+| `lms` | 1 | 3 145 728 | 2 659 912 | 3 | 411.7 s (~6:52) | 391.1–460.7 s | 847 186 | 398.6 s |
+| `lms` | 3 | 8 519 680 | 8 130 280 | 9 | 1277.7 s (~21:18) | 1062.1–1383.6 s | 2 503 654 | 1116.8 s |
+| `lms-w1` | 1 | 524 288 | 334 356 | 1 | 69.5 s (~1:10) | 64.3–73.7 s | 285 990 | — |
+| `lms-w1` | 3 | 1 179 648 | 996 961 | 2 | 152.8 s (~2:33) | 146.6–161.3 s | 578 444 | — |
+| `xmss` | 1 | 4 456 448 | 3 962 305 | 5 | 566.8 s (~9:27) | 553.5–616.7 s | 1 386 870 | — |
+| `xmss` | 3 | 13 107 200 | 11 968 794 | 13 | 1697.7 s (~28:18) | 1669.0–2067.0 s | 3 660 326 | — |
 
 The `noop` row is the entrypoint-only calibration baseline: the actor
 entrypoint reads the framed `ReceiveInput`, borsh-decodes the
 `VerifyInput` message and commits the `Transition`, with no crypto
-(7 201 user cycles). Subtract it from any other row for the per-scheme
+(7 255 user cycles). Subtract it from any other row for the per-scheme
 verify cost in cycles. `ecdsa-secp256k1`'s larger receipt and longer
 prove time are the keccak coprocessor (see
 [Keccak coprocessor note](#keccak-coprocessor-note)). Cycle counts are
-identical in every run; prove time spreads 2–19% (max − min over
-median) between runs (see [Run-to-run variance](#run-to-run-variance)).
+identical in every run; prove time spreads 7–30% (max − min over
+median, median 12%) between runs (see
+[Run-to-run variance](#run-to-run-variance)). `lms-w1` and `xmss` are
+proven here for the first time.
 
-`lms-w1` and `xmss` have not been proven yet; their cycle counts are in
-[Public execution](#public-execution-no-proof).
+**v0.4.1 against `dcbd318`:** every row runs 54–151 more user cycles,
+from the `grants` set that #1144 added to `ReceiveInput`, with the same
+segments and padded sizes, except `noop`: its padded size doubled from
+2^15 to 2^16 cycles (paging), so its prove time doubled too (4.3 s →
+8.7 s) and its receipt grew 11.7 KB. The other medians land within
+−15% to +14% of `dcbd318`, in both directions, which is the spread
+between runs, not a code change.
 
 **Prove time follows the padded segment size, not the cycle count.**
-Every row without keccak lands on the same curve: ~4.3 s for a 2^15
-segment, ~32 s for 2^18, ~66 s for 2^19 and ~130–150 s per 2^20
-segment (≈ 120–140 µs per padded cycle). Trimming cycles only pays when
+Every row without keccak lands on the same curve: ~9 s for a 2^16
+segment, ~34 s for 2^18, ~70 s for 2^19 and ~135–145 s per 2^20
+segment (≈ 125–150 µs per padded cycle, including the 13-segment
+`xmss` N=3 at 130 µs). `lms-w1` N=1 and `schnorr-secp256k1` N=1 both
+pad to 2^19 and prove in the same ~70 s. Trimming cycles only pays when
 it crosses a power-of-two boundary. LEZ's own `cycle_bench` reports the
 same shape at ~73 µs per padded cycle on an Apple M2 Pro (see
 [Comparison with LEZ's own benchmarks](#comparison-with-lezs-own-benchmarks)).
 
+<details>
+<summary>Previous local-prove numbers at <code>dcbd318f0</code> (median of 3 runs, with ranges)</summary>
+
+| scheme | N | total cycles | user cycles | segments | prove time (median) | range | receipt size (B) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `noop` | 1 | 32 768 | 7 201 | 1 | 4.3 s (~0:04) | 3.9–4.4 s | 210 058 |
+| `ecdsa-secp256k1` | 1 | 524 288 | 311 082 | 1 | 137.5 s (~2:18) | 114.9–140.7 s | 491 815 |
+| `ecdsa-secp256k1` | 3 | 1 048 576 | 905 444 | 1 | 207.6 s (~3:28) | 207.6–211.4 s | 505 483 |
+| `schnorr-secp256k1` | 1 | 524 288 | 278 821 | 1 | 66.1 s (~1:06) | 64.9–68.4 s | 268 680 |
+| `schnorr-secp256k1` | 3 | 1 048 576 | 822 978 | 1 | 147.5 s (~2:27) | 133.6–157.1 s | 282 344 |
+| `ed25519` | 1 | 1 048 576 | 825 288 | 1 | 138.8 s (~2:19) | 127.5–139.4 s | 281 928 |
+| `ed25519` | 3 | 3 145 728 | 2 462 279 | 3 | 390.4 s (~6:30) | 382.5–416.2 s | 845 076 |
+| `ecdsa-p256` | 1 | 262 144 | 205 310 | 1 | 31.9 s (~0:32) | 31.7–33.1 s | 256 458 |
+| `ecdsa-p256` | 3 | 1 048 576 | 592 783 | 1 | 130.8 s (~2:11) | 127.8–134.8 s | 282 350 |
+| `lms` | 1 | 3 145 728 | 2 659 761 | 3 | 398.6 s (~6:39) | 381.7–420.6 s | 847 180 |
+| `lms` | 3 | 8 519 680 | 8 130 131 | 9 | 1116.8 s (~18:37) | 1055.6–1242.1 s | 2 503 648 |
+
+</details>
+
 ### LEZ v0.2.0-rc3 → `dev`: what changed
 
-Same fixtures (the borsh wire-format test is derived from the old
+Here `dev` is `dcbd318f0`, the pre-release actor model; v0.4.1 adds at
+most 151 user cycles per row on top (see above). Same fixtures (the borsh wire-format test is derived from the old
 bincode capture, so the signed bytes are identical), same machine, same
 release profile:
 
 | scheme | N | user cycles (rc3 → dev) | Δ | prove time (rc3 → dev median) | Δ |
 |---|---:|---:|---:|---:|---:|
-| `noop` | 1 | 38 623 → 7 201 | -81% | 9.0 s → 4.3 s (po2 16→15) | -52% |
-| `ecdsa-secp256k1` | 1 | 342 000 → 311 082 | -9% | 146.8 s → 137.5 s | -6% |
-| `ecdsa-secp256k1` | 3 | 988 083 → 905 444 | -8% | 260.1 s → 207.6 s (2→1 segs) | -20% |
-| `schnorr-secp256k1` | 1 | 309 274 → 278 821 | -10% | 72.5 s → 66.1 s | -9% |
-| `schnorr-secp256k1` | 3 | 903 957 → 822 978 | -9% | 146.7 s → 147.5 s | +1% |
-| `ed25519` | 1 | 841 867 → 825 288 | -2% | 160.4 s → 138.8 s | -13% |
-| `ed25519` | 3 | 2 501 609 → 2 462 279 | -2% | 460.6 s → 390.4 s | -15% |
-| `ecdsa-p256` | 1 | 236 869 → 205 310 | -13% | 69.5 s → 31.9 s (po2 19→18) | -54% |
-| `ecdsa-p256` | 3 | 677 267 → 592 783 | -12% | 142.3 s → 130.8 s | -8% |
-| `lms` | 1 | 2 720 550 → 2 659 761 | -2% | 532.0 s → 398.6 s | -25% |
-| `lms` | 3 | 8 281 737 → 8 130 131 | -2% | 1349.8 s → 1116.8 s | -17% |
+| `noop` | 1 | 38 623 → 7 201 | -81% | 9.0 s → 4.3 s (po2 16→15) | -52% |
+| `ecdsa-secp256k1` | 1 | 342 000 → 311 082 | -9% | 146.8 s → 137.5 s | -6% |
+| `ecdsa-secp256k1` | 3 | 988 083 → 905 444 | -8% | 260.1 s → 207.6 s (2→1 segs) | -20% |
+| `schnorr-secp256k1` | 1 | 309 274 → 278 821 | -10% | 72.5 s → 66.1 s | -9% |
+| `schnorr-secp256k1` | 3 | 903 957 → 822 978 | -9% | 146.7 s → 147.5 s | +1% |
+| `ed25519` | 1 | 841 867 → 825 288 | -2% | 160.4 s → 138.8 s | -13% |
+| `ed25519` | 3 | 2 501 609 → 2 462 279 | -2% | 460.6 s → 390.4 s | -15% |
+| `ecdsa-p256` | 1 | 236 869 → 205 310 | -13% | 69.5 s → 31.9 s (po2 19→18) | -54% |
+| `ecdsa-p256` | 3 | 677 267 → 592 783 | -12% | 142.3 s → 130.8 s | -8% |
+| `lms` | 1 | 2 720 550 → 2 659 761 | -2% | 532.0 s → 398.6 s | -25% |
+| `lms` | 3 | 8 281 737 → 8 130 131 | -2% | 1349.8 s → 1116.8 s | -17% |
 
 - **The fixed entrypoint cost fell 81%** (38 623 → 7 201 user cycles).
   The v0.2 NSSA guest read `self_program_id`, `caller_program_id`, the
@@ -158,17 +192,23 @@ release profile:
 
 | scheme | user cycles / sig (N=1) | user cycles / sig (≈ from N=3) | v0.2.0-rc3, N=1 |
 |---|---:|---:|---:|
-| ecdsa-secp256k1 | 303 881 | 299 414 | 303 377 |
-| schnorr-secp256k1 | 271 620 | 271 926 | 270 651 |
-| ecdsa-p256 | 198 109 | 195 194 | 198 246 |
-| ed25519 | 818 087 | 818 359 | 803 244 |
-| lms | 2 652 560 | 2 707 643 | 2 681 927 |
+| ecdsa-secp256k1 | 303 881 | 299 429 | 303 377 |
+| schnorr-secp256k1 | 271 712 | 271 956 | 270 651 |
+| ecdsa-p256 | 198 109 | 195 209 | 198 246 |
+| ed25519 | 818 179 | 818 390 | 803 244 |
+| lms | 2 652 657 | 2 707 675 | 2 681 927 |
+| lms-w1 | 327 101 | 329 902 | — |
+| xmss | 3 955 050 | 3 987 180 | — |
+
+(v0.4.1, `noop` = 7 255 subtracted. These include reading each
+signer's input, which matters for `lms-w1`'s 8.7 KB signature; see
+[Public execution](#public-execution-no-proof) for verify alone.)
 
 **Headline takes:**
 
 - **P-256 ECDSA is the cheapest** verify on this stack — about
   **35% fewer cycles per sig than secp256k1 ECDSA** at N=1, and the only
-  scheme whose N=1 proof fits a 2^18 segment (~32 s). The same RISC0
+  scheme whose N=1 proof fits a 2^18 segment (~34 s). The same RISC0
   `bigint2` curve precompile applies and the field is similar cost; what
   differs is keccak256 (k256 path) vs sha256 (p256 path) for the message
   digest.
@@ -184,17 +224,21 @@ release profile:
 - **Multi-sig scaling is linear** for all schemes — about **+300K user
   cycles per added secp256k1 ECDSA sig**, **+820K** per Ed25519 sig. No
   batch-verify shortcuts here (out of scope per [`SPEC.md`](./SPEC.md) §9).
-- **LMS is ~8.7× the cycles and ~2.9× the prove time of secp256k1
-  ECDSA at N=1**, with a receipt 1.7× as large. Per-sig delta scales
+- **LMS (W=8) is ~8.5× the cycles and ~3.5× the prove time of
+  secp256k1 ECDSA at N=1**, with a receipt 1.7× as large. Per-sig delta scales
   cleanly (~2.7M user cycles/sig). The SHA precompile carries the
   inner work, but signature parsing in `tinyvec` arrays + LM-OTS hash
-  chains + the per-call SHA dispatch overhead add up. **LMS does not
-  beat any RISC0-precompiled EC scheme on this stack** — its value
+  chains + the per-call SHA dispatch overhead add up. **LMS W=8 does
+  not beat any RISC0-precompiled EC scheme on this stack** — its value
   here is as a "what does post-quantum cost on RISC0 today" data point,
   not a recommendation. Two production caveats inherent to LMS:
   signing is *stateful* (the signer must persist a leaf counter; reuse
   breaks security), and the keypair is one-shot exhausted after 2^h
   signatures (h=5 → 32 sigs in this configuration).
+- **LMS W=1 proves like Schnorr**: ~1:10 at N=1 (the same 2^19
+  segment) and ~2:33 at N=3 (2 segments), against ~6:52 and ~21:18 at
+  W=8. **XMSS** (h=10, 1 024 signatures per key) takes ~9:27 at N=1
+  (5 segments) and ~28:18 at N=3 (13 segments).
 - **Oracle notes:** see [Oracle signing: DIA vs RedStone](#oracle-signing-dia-vs-redstone).
   Both sign feeds with ECDSA secp256k1, so the `ecdsa-secp256k1` rows
   are the ones that apply to them today.
@@ -217,12 +261,12 @@ redstone-finance/rust-sdk @ `05e3c9f`):
 
 What a verifier on LEZ costs, from the rows above:
 
-- **DIA ≈ `ecdsa-secp256k1` N=1** (~2:18 local prove, ~11:51 end to
-  end, medians), plus ~5 small keccak calls for the EIP-712 hashes
+- **DIA ≈ `ecdsa-secp256k1` N=1** (~1:56 local prove, ~6:51 end to
+  end, v0.4.1 medians), plus ~5 small keccak calls for the EIP-712 hashes
   instead of our 1. The signer's address is in the struct, so the guest
   can verify against a known public key instead of recovering it.
-- **RedStone ≈ `ecdsa-secp256k1` N=3** (~3:28 local, ~12:54 end to end,
-  medians), with one difference from our fixtures: the 3 signers sign
+- **RedStone ≈ `ecdsa-secp256k1` N=3** (~3:03 local, ~8:00 end to end,
+  v0.4.1 medians), with one difference from our fixtures: the 3 signers sign
   3 different packages, so it needs 3 package hashes rather than 1
   shared digest. The payload does not name its signers, so a guest
   either recovers each key (one more keccak each) or takes a signer
@@ -240,17 +284,19 @@ adds):
 
 | TX prove budget | What fits |
 |---|---|
-| **15 s** | `noop` baseline (~0:04, no crypto) |
-| **1 min** | `ecdsa-p256` n=1 (~0:32) |
-| **1.5 min** | adds `schnorr-secp256k1` n=1 (~1:06) |
-| **2.5 min** | adds `ecdsa-p256` n=3 (~2:11), `ecdsa-secp256k1` n=1 (~2:18), `ed25519` n=1 (~2:19), `schnorr-secp256k1` n=3 (~2:27) |
-| **4 min** | adds `ecdsa-secp256k1` n=3 (~3:28) |
-| **7 min** | adds `ed25519` n=3 (~6:30), `lms` n=1 (~6:39) |
-| **20 min** | adds `lms` n=3 (~18:37) |
+| **15 s** | `noop` baseline (~0:09, no crypto) |
+| **1 min** | `ecdsa-p256` n=1 (~0:34) |
+| **1.5 min** | adds `schnorr-secp256k1` n=1 (~1:10), `lms-w1` n=1 (~1:10) |
+| **2.5 min** | adds `ecdsa-secp256k1` n=1 (~1:56), `ed25519` n=1 (~2:13), `schnorr-secp256k1` n=3 (~2:19), `ecdsa-p256` n=3 (~2:25) |
+| **3.5 min** | adds `lms-w1` n=3 (~2:33), `ecdsa-secp256k1` n=3 (~3:03) |
+| **7.5 min** | adds `lms` n=1 (~6:52), `ed25519` n=3 (~7:03) |
+| **10 min** | adds `xmss` n=1 (~9:27) |
+| **22 min** | adds `lms` n=3 (~21:18) |
+| **30 min** | adds `xmss` n=3 (~28:18) |
 
-Times are medians. The slowest of the three runs is up to ~11% above
-the median (`schnorr-secp256k1` n=3 reached 2:37, `lms` n=1 7:01, `lms`
-n=3 20:42), so leave that much headroom.
+Times are v0.4.1 medians. The slowest of the three runs is up to ~22%
+above the median (`ed25519` n=3 reached 8:34, `xmss` n=3 34:27, `lms`
+n=3 23:04), so leave that much headroom.
 
 For interactive RedStone-style oracle UX (3-of-N pulls, sub-30 s),
 **no scheme fits on CPU** even before the private-TX wrapping. CUDA /
@@ -287,46 +333,42 @@ the v0.4 release line. It includes logos-blockchain/logos-execution-zone#1146
 fallback note and the fee recovery binding share the payer note's
 encapsulation, the fallback no longer carries its own copy of the
 ephemeral key, and the guests (the privacy circuit included) are built
-with fat LTO and one codegen unit. v0.4.1 also scopes authority to
-actors (#1144: `ReceiveInput.is_authorized` became `grants`), which
-adds 54–156 user cycles per guest row and changes no segment count, so
-the local-prove table above still holds, and wrap overhead is E2E minus
-that local-prove median.
+with fat LTO and one codegen unit. Wrap overhead is E2E minus the
+v0.4.1 local-prove median above.
 
-Measured on 2026-12-02 against a fresh standalone sequencer at v0.4.1
-(sequencer `RISC0_DEV_MODE=1`, client `RISC0_DEV_MODE=0`), with one
-funded private account reused across rows. **Each row is the mean of
-two runs**, back to back on a near-idle host: other host activity
-averaged 0.71 and 0.56 of 16 cores (max 2.9), no swap-in, Tctl at its
-100 °C limit, all-core clock ~3.6 GHz. The two runs agree within 8.5%
-on every row. A third run was started but discarded: the laptop
-suspended for 11 hours in its second row, and after resuming it ran
-under 2–5 cores of outside load with swap-in, 17–45% slower. The
-`dcbd318` column is the previous median of three runs; the rc3 column
-is a single run.
+Measured against a fresh standalone sequencer at v0.4.1 (sequencer
+`RISC0_DEV_MODE=1`, client `RISC0_DEV_MODE=0`), with one funded private
+account reused across rows. **Each row is the median of three runs**:
+runs 1 and 2 back to back on 2026-12-02 on a near-idle host (other host
+activity 0.71 and 0.56 of 16 cores), run 3 on 2026-12-04 against a
+second fresh sequencer (1.19 cores, some swap-in). Every row spreads
+2–14% across the three. An earlier attempt at a third run was
+discarded: the laptop suspended for 11 hours during it, and it then ran
+under 2–5 cores of outside load. The `dcbd318` column is the previous
+median of three runs; the rc3 column is a single run.
 
-| scheme | N | E2E at v0.4.1 (mean of 2) | range | E2E at `dcbd318` (median of 3) | Δ | local prove (median) | wrap overhead (`dcbd318` → v0.4.1) | v0.2.0-rc3 E2E |
+| scheme | N | E2E at v0.4.1 (median of 3) | range | E2E at `dcbd318` (median of 3) | Δ | local prove at v0.4.1 (median) | wrap overhead (`dcbd318` → v0.4.1) | v0.2.0-rc3 E2E |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `noop` | 1 | **297.0 s (~4:57)** | 287.8–306.2 s | 610.1 s (~10:10) | −51% | 4.3 s | +606 s → +293 s | 103.5 s (~1:43) |
-| `ecdsa-secp256k1` | 1 | **420.5 s (~7:01)** | 411.1–430.0 s | 711.1 s (~11:51) | −41% | 137.5 s | +574 s → +283 s | 246.5 s (~4:06) |
-| `ecdsa-secp256k1` | 3 | **497.0 s (~8:17)** | 479.3–514.6 s | 774.5 s (~12:54) | −36% | 207.6 s | +567 s → +289 s | 446.1 s (~7:26) |
-| `schnorr-secp256k1` | 1 | **359.0 s (~5:59)** | 347.6–370.4 s | 646.4 s (~10:46) | −44% | 66.1 s | +580 s → +293 s | 153.7 s (~2:34) |
-| `schnorr-secp256k1` | 3 | **432.1 s (~7:12)** | 420.9–443.4 s | 739.0 s (~12:19) | −42% | 147.5 s | +592 s → +285 s | 323.0 s (~5:23) |
-| `ed25519` | 1 | **418.4 s (~6:58)** | 412.5–424.3 s | 740.6 s (~12:21) | −44% | 138.8 s | +602 s → +280 s | 283.0 s (~4:43) |
-| `ed25519` | 3 | **721.0 s (~12:01)** | 716.7–725.4 s | 1047.2 s (~17:27) | −31% | 390.4 s | +657 s → +331 s | 669.7 s (~11:10) |
-| `ecdsa-p256` | 1 | **315.6 s (~5:16)** | 314.1–317.1 s | 621.2 s (~10:21) | −49% | 31.9 s | +589 s → +284 s | 152.5 s (~2:33) |
-| `ecdsa-p256` | 3 | **414.5 s (~6:54)** | 411.9–417.0 s | 717.1 s (~11:57) | −42% | 130.8 s | +586 s → +284 s | 298.8 s (~4:59) |
-| `lms` | 1 | **721.4 s (~12:01)** | 715.4–727.3 s | 1014.0 s (~16:54) | −29% | 398.6 s | +615 s → +323 s | — |
-| `lms` | 3 | **1605.5 s (~26:45)** | 1556.2–1654.8 s | 1811.2 s (~30:11) | −11% | 1116.8 s | +694 s → +489 s | — |
-| `lms-w1` | 1 | **390.2 s (~6:30)** | 377.3–403.1 s | — | — | not proven locally | — | — |
-| `lms-w1` | 3 | **570.0 s (~9:30)** | 546.9–593.1 s | — | — | not proven locally | — | — |
-| `xmss` | 1 | **949.8 s (~15:50)** | 924.5–975.0 s | — | — | not proven locally | — | — |
-| `xmss` | 3 | **2226.5 s (~37:06)** | 2203.4–2249.5 s | — | — | not proven locally | — | — |
+| `noop` | 1 | **289.5 s (~4:50)** | 287.8–306.2 s | 610.1 s (~10:10) | −53% | 8.7 s | +606 s → +281 s | 103.5 s (~1:43) |
+| `ecdsa-secp256k1` | 1 | **411.1 s (~6:51)** | 410.6–430.0 s | 711.1 s (~11:51) | −42% | 116.5 s | +574 s → +295 s | 246.5 s (~4:06) |
+| `ecdsa-secp256k1` | 3 | **479.5 s (~8:00)** | 479.3–514.6 s | 774.5 s (~12:54) | −38% | 183.3 s | +567 s → +296 s | 446.1 s (~7:26) |
+| `schnorr-secp256k1` | 1 | **348.6 s (~5:49)** | 347.6–370.4 s | 646.4 s (~10:46) | −46% | 70.0 s | +580 s → +279 s | 153.7 s (~2:34) |
+| `schnorr-secp256k1` | 3 | **420.9 s (~7:01)** | 413.3–443.4 s | 739.0 s (~12:19) | −43% | 138.8 s | +592 s → +282 s | 323.0 s (~5:23) |
+| `ed25519` | 1 | **414.7 s (~6:55)** | 412.5–424.3 s | 740.6 s (~12:21) | −44% | 133.2 s | +602 s → +281 s | 283.0 s (~4:43) |
+| `ed25519` | 3 | **725.4 s (~12:05)** | 716.7–779.2 s | 1047.2 s (~17:27) | −31% | 423.3 s | +657 s → +302 s | 669.7 s (~11:10) |
+| `ecdsa-p256` | 1 | **317.1 s (~5:17)** | 314.1–359.1 s | 621.2 s (~10:21) | −49% | 34.3 s | +589 s → +283 s | 152.5 s (~2:33) |
+| `ecdsa-p256` | 3 | **417.0 s (~6:57)** | 411.9–441.0 s | 717.1 s (~11:57) | −42% | 145.4 s | +586 s → +272 s | 298.8 s (~4:59) |
+| `lms` | 1 | **724.5 s (~12:05)** | 715.4–727.3 s | 1014.0 s (~16:54) | −29% | 411.7 s | +615 s → +313 s | — |
+| `lms` | 3 | **1608.7 s (~26:49)** | 1556.2–1654.8 s | 1811.2 s (~30:11) | −11% | 1277.7 s | +694 s → +331 s | — |
+| `lms-w1` | 1 | **403.1 s (~6:43)** | 377.3–425.1 s | — | — | 69.5 s | +334 s | — |
+| `lms-w1` | 3 | **593.1 s (~9:53)** | 546.9–598.4 s | — | — | 152.8 s | +440 s | — |
+| `xmss` | 1 | **975.0 s (~16:15)** | 924.5–1045.4 s | — | — | 566.8 s | +408 s | — |
+| `xmss` | 3 | **2249.5 s (~37:30)** | 2203.4–2302.4 s | — | — | 1697.7 s | +552 s | — |
 
 - **The fee optimizations halve the fixed private-TX cost.** For any
-  kernel that fits one segment, the wrap overhead is now ~280–295 s,
+  kernel that fits one segment, the wrap overhead is now ~270–300 s,
   down from ~570–610 s at `dcbd318` (about −300 s). A `noop` private TX
-  takes 4:57 instead of 10:10.
+  takes 4:50 instead of 10:10.
 - **The privacy circuit runs 2.8× fewer user cycles.** Executing one
   `noop` private TX with `RISC0_INFO=1` (dev mode) puts the
   privacy-preserving circuit at **1 310 720 total / 998 072 user cycles
@@ -335,23 +377,27 @@ is a single run.
   192 keccak). erhant's profile of the same transaction (on #1146)
   attributes the cut to the two ~856K-cycle ML-KEM encapsulations the
   fee no longer does, plus ~19% from fat LTO. Wall-clock falls less
-  than cycles (−51% against −65%), because composing the deployed
+  than cycles (−53% against −65%), because composing the deployed
   program's receipt and compressing to a succinct receipt are
   unchanged.
 - **Bigger kernels save about the same absolute time**, so less in
-  relative terms: −51% for `noop`, −36% to −49% for one-segment
+  relative terms: −53% for `noop`, −38% to −49% for one-segment
   kernels, −29% to −31% for the 3-segment `lms` N=1 and `ed25519` N=3,
   and −11% for the 9-segment `lms` N=3.
-- **`lms` N=3 saves less in absolute terms too** (~205 s against
-  ~300 s): its overhead fell from +694 s to +489 s. Its excess over the
-  one-segment overhead doubled (~+100 s → ~+200 s), so lifting and
-  joining its 9 segments costs more relative to the rest of the
-  wrapper than before; both runs agree (1556–1655 s).
+- **The wrapper grows a little with the kernel's segment count**, as
+  each segment is lifted and joined into the succinct receipt: +272 to
+  +296 s for one segment (`lms-w1` N=1: +334 s), +302 to +331 s for 3
+  and 9 (`ed25519` N=3, `lms`),
+  +408 s and +552 s for `xmss`'s 5 and 13. The 2-segment `lms-w1` N=3
+  (+440 s) sits above that line. `lms` N=3's overhead fell from +694 s
+  to +331 s, so its smaller relative gain is the long kernel proof,
+  not a smaller saving (its local prove spreads 1062–1384 s, so treat
+  its overhead as ±150 s).
 - **The wrapper is still ~3–4× rc3's** (~75–105 s per TX): a `noop`
-  private TX is 4:57 here against 1:43 on rc3.
-- **LMS W=1 costs about what ECDSA does end to end as well**: 6:30 at
-  N=1 (`ecdsa-secp256k1` 7:01) and 9:30 at N=3 (8:17). XMSS takes
-  15:50 and 37:06. At N=3 its 12.0M-cycle kernel is over the public
+  private TX is 4:50 here against 1:43 on rc3.
+- **LMS W=1 costs about what ECDSA does end to end as well**: 6:43 at
+  N=1 (`ecdsa-secp256k1` 6:51) and 9:53 at N=3 (8:00). XMSS takes
+  16:15 and 37:30. At N=3 its 12.0M-cycle kernel is over the public
   10M gas cap, but it runs as a private TX.
 
 <details>
@@ -364,28 +410,28 @@ kept the load average at 22–35 (median 26) during the run, with 41–52 of
 60 GB of RAM in use. The privacy circuit there ran 1 310 720 total /
 980 967 user cycles in 2 segments (643 SHA-256, 62 keccak), the same
 padded size as v0.4.1 (which runs 17K more user cycles), so v0.4.1
-being 6–18% faster is host load, not code.
+being 6–16% faster is host load, not code.
 
-| scheme | N | E2E at `98c3f9e` | E2E at v0.4.1 (mean of 2) | wrap overhead at `98c3f9e` |
+| scheme | N | E2E at `98c3f9e` | E2E at v0.4.1 (median of 3) | wrap overhead at `98c3f9e` (vs `dcbd318` local prove) |
 |---|---:|---:|---:|---:|
-| `noop` | 1 | 315.8 s (~5:16) | 297.0 s | +312 s |
-| `ecdsa-secp256k1` | 1 | 485.7 s (~8:06) | 420.5 s | +348 s |
-| `ecdsa-secp256k1` | 3 | 569.3 s (~9:29) | 497.0 s | +362 s |
-| `schnorr-secp256k1` | 1 | 390.2 s (~6:30) | 359.0 s | +324 s |
-| `schnorr-secp256k1` | 3 | 477.0 s (~7:57) | 432.1 s | +329 s |
-| `ed25519` | 1 | 482.6 s (~8:03) | 418.4 s | +344 s |
-| `ed25519` | 3 | 802.1 s (~13:22) | 721.0 s | +412 s |
-| `ecdsa-p256` | 1 | 365.1 s (~6:05) | 315.6 s | +333 s |
-| `ecdsa-p256` | 3 | 472.3 s (~7:52) | 414.5 s | +342 s |
-| `lms` | 1 | 802.3 s (~13:22) | 721.4 s | +404 s |
-| `lms` | 3 | 1782.6 s (~29:43) | 1605.5 s | +666 s |
-| `lms-w1` | 1 | 473.4 s (~7:53) | 390.2 s | — |
-| `lms-w1` | 3 | 688.9 s (~11:29) | 570.0 s | — |
-| `xmss` | 1 | 1042.1 s (~17:22) | 949.8 s | — |
-| `xmss` | 3 | 2548.0 s (~42:28) | 2226.5 s | — |
+| `noop` | 1 | 315.8 s (~5:16) | 289.5 s | +312 s |
+| `ecdsa-secp256k1` | 1 | 485.7 s (~8:06) | 411.1 s | +348 s |
+| `ecdsa-secp256k1` | 3 | 569.3 s (~9:29) | 479.5 s | +362 s |
+| `schnorr-secp256k1` | 1 | 390.2 s (~6:30) | 348.6 s | +324 s |
+| `schnorr-secp256k1` | 3 | 477.0 s (~7:57) | 420.9 s | +329 s |
+| `ed25519` | 1 | 482.6 s (~8:03) | 414.7 s | +344 s |
+| `ed25519` | 3 | 802.1 s (~13:22) | 725.4 s | +412 s |
+| `ecdsa-p256` | 1 | 365.1 s (~6:05) | 317.1 s | +333 s |
+| `ecdsa-p256` | 3 | 472.3 s (~7:52) | 417.0 s | +342 s |
+| `lms` | 1 | 802.3 s (~13:22) | 724.5 s | +404 s |
+| `lms` | 3 | 1782.6 s (~29:43) | 1608.7 s | +666 s |
+| `lms-w1` | 1 | 473.4 s (~7:53) | 403.1 s | — |
+| `lms-w1` | 3 | 688.9 s (~11:29) | 593.1 s | — |
+| `xmss` | 1 | 1042.1 s (~17:22) | 975.0 s | — |
+| `xmss` | 3 | 2548.0 s (~42:28) | 2249.5 s | — |
 
 The single `98c3f9e` run put `lms` N=3 at −2% against `dcbd318`; the
-two v0.4.1 runs, on an idle host, put it at −11%.
+three v0.4.1 runs put it at −11%.
 
 </details>
 
@@ -426,48 +472,63 @@ LEZ publishes prover numbers in
 [`docs/benchmarks/cycle_bench.md`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/docs/benchmarks/cycle_bench.md),
 but they were measured on 2026-10-06 (Apple M2 Pro, CPU only, risc0
 3.0.5), before the actor model (#935, merged 2026-10-14) and the proven
-fee (#1125). Running LEZ's own harness, unmodified, at `dcbd318f0` on
-this laptop (not re-run at v0.4.1) (`cargo run --release -p cycle_bench --features ppe -- --ppe`):
+fee (#1125). Running LEZ's own harness, unmodified, on this laptop
+(`cargo run --release -p cycle_bench --features ppe -- --ppe`), once at
+v0.4.1 on 2026-12-04 (other host activity ~1.3 cores) and once at
+`dcbd318f0`:
 
-| `cycle_bench --ppe` case | this laptop, `dev` | LEZ docs (M2 Pro, pre-actor) |
-|---|---:|---:|
-| native Transfer in PPE, 0 dummy inputs | 242.5 s | 18.0 s |
-| native Transfer in PPE, 6 dummy inputs (wallet padding) | **228.5 s** | 25.3 s (7 dummies) |
-| scripted actor → native Transfer, depth 1 / 3 | 262.4 / 253.2 s | — |
-| scripted actor → native Transfer, depth 5 / 9 | 295.9 / 317.2 s | — |
-| proof size | 223 047 B | 223 047 B |
+| `cycle_bench --ppe` case | user cycles (segments), v0.4.1 | v0.4.1 | `dcbd318` | LEZ docs (M2 Pro, pre-actor) |
+|---|---:|---:|---:|---:|
+| native Transfer in PPE, 0 dummy inputs | 809 477 (1) | 195.8 s | 242.5 s | 18.0 s |
+| native Transfer in PPE, 2 / 3 dummy inputs | 833 244 / 845 524 (1) | 220.0 / 209.8 s | — | — |
+| native Transfer in PPE, 6 dummy inputs (wallet padding) | 883 112 (2) | **249.2 s** | 228.5 s | 25.3 s (7 dummies) |
+| scripted actor → native Transfer, depth 1 / 3 | 840 910 (1) / 909 435 (2) | 230.4 / 277.5 s | 262.4 / 253.2 s | — |
+| scripted actor → native Transfer, depth 5 / 9 | 981 398 / 1 122 560 (2) | 287.3 / 311.6 s | 295.9 / 317.2 s | — |
+| deshielding transfer, no fee | 824 884 (1) | 209.8 s | — | — |
+| deshielding, fee, recovery under the note key | 921 940 (2) | 232.7 s | — | — |
+| deshielding, fee, public refund target | 893 287 (2) | 234.0 s | — | — |
+| deshielding, fee, recovery under its own key | 1 620 668 (2) | 362.9 s | — | — |
+| proof size | | 223 047 B | 223 047 B | 223 047 B |
 
 (The published depth sweep used a `chain_caller` program that `dev`
-replaced with `scripted`, so those rows are not comparable. The
-depth-5 case spanned a laptop suspend; Rust's `Instant` excludes
-suspended time.)
+replaced with `scripted`, so those rows are not comparable. The fee
+cases are new in v0.4.1's harness. Each case is a single run.)
 
 - **Inner proving matches LEZ's docs** after the hardware difference:
   both show prove time following the padded segment size, at ~73 µs
   per padded cycle there vs ~120–140 µs here (~1.8×).
 - **The privacy circuit does not.** A bare private native transfer
-  costs ~230–260 s here, where the published numbers predict ~45–80 s
-  on this laptop. So on `dev` the privacy circuit itself is roughly
-  **5× costlier** than LEZ's docs show; this reproduces with LEZ's own
-  harness, independent of our guests and wallet path.
+  costs ~200–250 s here at v0.4.1 (~230–260 s at `dcbd318`), where the
+  published numbers predict ~45–80 s on this laptop. So on v0.4 the
+  privacy circuit itself is roughly **3–5× costlier** than LEZ's docs
+  show; this reproduces with LEZ's own harness, independent of our
+  guests and wallet path.
+- **The fee cases show #1146 directly.** With the fee recovered under
+  the note key (the shared encapsulation), a deshielding transfer runs
+  97K more cycles than with no fee and stays near 230 s. Recovered
+  under its own key, it runs 796K more cycles (one more ML-KEM
+  encapsulation) and takes 363 s.
 - **At `dcbd318`, our E2E wrapper (~600 s) was ~350 s above LEZ's
   harness.** Our path adds a call into a *deployed* program (its
   receipt is compressed and verified inside the circuit), the fee
   proven in-circuit, and the wallet's RPC calls. `cycle_bench --ppe`
   builds its input with `fee: None`, and erhant's profile put most of
   the gap on the fee's two extra encapsulations, which #1146
-  removes: at v0.4.1 the wrapper is ~280–295 s.
+  removes. At v0.4.1 our wrapper (~270–300 s) is ~40–70 s above the
+  harness's fee-paying deshield (~233 s): roughly the cost of composing
+  the deployed program's receipt.
 
 Consequences:
 
 - **The scheme still matters less end-to-end than in local proving.**
-  At v0.4.1, `ecdsa-p256` N=1 is ~19 s slower than `noop`, and the
-  spread across EC schemes at N=1 is 5:16 → 7:01 (10:21 → 12:21 at
+  At v0.4.1, `ecdsa-p256` N=1 is ~28 s slower than `noop`, and the
+  spread across EC schemes at N=1 is 5:17 → 6:55 (10:21 → 12:21 at
   `dcbd318`, 2:33 → 4:43 on rc3).
 - At N=3 the ranking is unchanged: `ecdsa-p256` < `schnorr-secp256k1`
-  < `ecdsa-secp256k1` < `ed25519` < `lms`. At N=1, `ed25519` and
-  `ecdsa-secp256k1` now tie (6:58 against 7:01). `lms-w1` sits with
-  ECDSA; `xmss` is last.
+  < `ecdsa-secp256k1` < `ed25519` < `lms`, with `ecdsa-p256` and
+  `schnorr-secp256k1` now 4 s apart (6:57 against 7:01). At N=1,
+  `ed25519` and `ecdsa-secp256k1` tie (6:55 against 6:51). `lms-w1`
+  sits with ECDSA; `xmss` is last.
 - The rc3 E2E rows were captured with pre-optimization binaries (before
   [Pass 3](#optimization-passes)), so the rc3 → `dev` ratio slightly
   understates the slowdown.
@@ -477,13 +538,13 @@ and for a DIA-style single signed intent, at v0.4.1:
 
 | scheme | N=3 E2E | N=1 E2E | at `dcbd318` (N=3 / N=1) |
 |---|---:|---:|---:|
-| `ecdsa-p256` | **6:54** (cheapest) | 5:16 | 11:57 / 10:21 |
-| `schnorr-secp256k1` | 7:12 | 5:59 | 12:19 / 10:46 |
-| `ecdsa-secp256k1` | 8:17 | 7:01 (DIA) | 12:54 / 11:51 |
-| `lms-w1` | 9:30 | 6:30 | — |
-| `ed25519` | 12:01 | 6:58 | 17:27 / 12:21 |
-| `lms` | 26:45 | 12:01 | 30:11 / 16:54 |
-| `xmss` | 37:06 | 15:50 | — |
+| `ecdsa-p256` | **6:57** (cheapest) | 5:17 | 11:57 / 10:21 |
+| `schnorr-secp256k1` | 7:01 | 5:49 | 12:19 / 10:46 |
+| `ecdsa-secp256k1` | 8:00 | 6:51 (DIA) | 12:54 / 11:51 |
+| `lms-w1` | 9:53 | 6:43 | — |
+| `ed25519` | 12:05 | 6:55 | 17:27 / 12:21 |
+| `lms` | 26:49 | 12:05 | 30:11 / 16:54 |
+| `xmss` | 37:30 | 16:15 | — |
 
 For interactive UX (sub-30 s) **nothing fits on CPU**: even a
 no-crypto private TX takes ~5 minutes at v0.4.1 (~10 at `dcbd318`). CUDA /
@@ -492,7 +553,7 @@ signature scheme.
 
 ### Public execution (no proof)
 
-A public LEZ transaction is not proven. On `dev` the sequencer runs the
+A public LEZ transaction is not proven. On v0.4 the sequencer runs the
 program in the RISC Zero executor (`lee`'s `Program::handle_message` →
 `execute_session`), with the session limit set to the gas limit the
 transaction declares. Execution gas is user cycles. Static fee validity
@@ -506,36 +567,63 @@ size.
 `ReceiveInput` and a 10M session limit. A row that hits the limit is
 re-run without one, so the table still shows what the verification
 needs, and is marked **over cap**. Cycles are deterministic; exec time
-is the median of 5 runs. Run on 2026-11-24 on the same laptop with
-risc0-zkvm 3.1.0 through `r0vm` 3.1.0. The sequencer image instead
+is the median of 5 runs. Run on 2026-12-04 at v0.4.1 on the same
+laptop with risc0-zkvm 3.1.0 through `r0vm` 3.1.0. The sequencer image instead
 links the executor in-process with a cached memory image (its `prove`
 feature), so it skips the `r0vm` start-up that dominates the `noop`
-row; the cycles are the same. The host was busy (load average 11–14 of
-16 threads, from outside the bench), so read exec times as indicative.
+row; the cycles are the same. Other host activity was ~1 core, but
+exec times are tens of milliseconds, so read them as indicative.
 
 | scheme | N | user cycles (= exec gas) | noop guest, same fixture | segments | exec time | range (5 runs) | share of 10M gas cap |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `noop` | 1 | 7 201 | — | 1 | 22 ms | 21–25 ms | 0.1% |
-| `ecdsa-secp256k1` | 1 | 311 082 | 7 201 | 1 | 38 ms | 37–39 ms | 3.1% |
-| `ecdsa-secp256k1` | 3 | 905 444 | 8 959 | 1 | 53 ms | 52–55 ms | 9.1% |
-| `schnorr-secp256k1` | 1 | 278 821 | 7 160 | 1 | 33 ms | 32–35 ms | 2.8% |
-| `schnorr-secp256k1` | 3 | 822 978 | 9 070 | 1 | 48 ms | 47–53 ms | 8.2% |
-| `ed25519` | 1 | 825 288 | 7 160 | 1 | 47 ms | 44–49 ms | 8.3% |
-| `ed25519` | 3 | 2 462 279 | 9 070 | 3 | 74 ms | 72–80 ms | 24.6% |
-| `ecdsa-p256` | 1 | 205 310 | 7 201 | 1 | 32 ms | 32–34 ms | 2.1% |
-| `ecdsa-p256` | 3 | 592 783 | 8 959 | 1 | 46 ms | 45–47 ms | 5.9% |
-| `lms` | 1 | 2 659 761 | 14 301 | 3 | 60 ms | 57–62 ms | 26.6% |
-| `lms` | 3 | 8 130 131 | 30 531 | 9 | 154 ms | 147–158 ms | 81.3% |
-| `lms-w1` | 1 | 334 205 | 56 256 | 1 | 31 ms | 30–32 ms | 3.3% |
-| `lms-w1` | 3 | 996 806 | 156 519 | 2 | 47 ms | 45–48 ms | 10.0% |
-| `xmss` | 1 | 3 962 149 | 21 179 | 5 | 102 ms | 101–106 ms | 39.6% |
-| `xmss` | 3 | 11 968 638 | 51 169 | 13 | 216 ms | 211–228 ms | 119.7% **over cap** |
+| `noop` | 1 | 7 255 | — | 1 | 23 ms | 22–25 ms | 0.1% |
+| `ecdsa-secp256k1` | 1 | 311 136 | 7 201 | 1 | 38 ms | 35–38 ms | 3.1% |
+| `ecdsa-secp256k1` | 3 | 905 543 | 8 959 | 1 | 55 ms | 51–62 ms | 9.1% |
+| `schnorr-secp256k1` | 1 | 278 967 | 7 160 | 1 | 33 ms | 32–37 ms | 2.8% |
+| `schnorr-secp256k1` | 3 | 823 124 | 9 070 | 1 | 49 ms | 47–49 ms | 8.2% |
+| `ed25519` | 1 | 825 434 | 7 160 | 1 | 45 ms | 45–47 ms | 8.3% |
+| `ed25519` | 3 | 2 462 425 | 9 070 | 3 | 74 ms | 73–77 ms | 24.6% |
+| `ecdsa-p256` | 1 | 205 364 | 7 201 | 1 | 34 ms | 33–36 ms | 2.1% |
+| `ecdsa-p256` | 3 | 592 882 | 8 959 | 1 | 47 ms | 46–48 ms | 5.9% |
+| `lms` | 1 | 2 659 912 | 14 301 | 3 | 58 ms | 58–59 ms | 26.6% |
+| `lms` | 3 | 8 130 280 | 30 531 | 9 | 147 ms | 145–157 ms | 81.3% |
+| `lms-w1` | 1 | 334 356 | 56 256 | 1 | 31 ms | 30–34 ms | 3.3% |
+| `lms-w1` | 3 | 996 961 | 156 519 | 2 | 45 ms | 44–46 ms | 10.0% |
+| `xmss` | 1 | 3 962 305 | 21 179 | 5 | 100 ms | 99–104 ms | 39.6% |
+| `xmss` | 3 | 11 968 794 | 51 169 | 13 | 218 ms | 208–221 ms | 119.7% **over cap** |
 
 The cycle counts match the prove-mode table above row for row, so
 execute and prove count alike. The "noop guest, same fixture" column
 runs the verify-free `noop` guest on that row's keys and signatures
 (`bench --scheme noop --noop-fixture <scheme> --n <N> --public`), so it
-is the entrypoint's cost for that input. The rest is verification.
+is the entrypoint's cost for that input; it and the verify split below
+were measured at `dcbd318` (2026-11-24), where every row ran 54–151
+fewer cycles. The rest is verification.
+
+<details>
+<summary>Public execution at <code>dcbd318f0</code> (2026-11-24, busy host)</summary>
+
+| scheme | N | user cycles | exec time | range (5 runs) |
+|---|---:|---:|---:|---:|
+| `noop` | 1 | 7 201 | 22 ms | 21–25 ms |
+| `ecdsa-secp256k1` | 1 | 311 082 | 38 ms | 37–39 ms |
+| `ecdsa-secp256k1` | 3 | 905 444 | 53 ms | 52–55 ms |
+| `schnorr-secp256k1` | 1 | 278 821 | 33 ms | 32–35 ms |
+| `schnorr-secp256k1` | 3 | 822 978 | 48 ms | 47–53 ms |
+| `ed25519` | 1 | 825 288 | 47 ms | 44–49 ms |
+| `ed25519` | 3 | 2 462 279 | 74 ms | 72–80 ms |
+| `ecdsa-p256` | 1 | 205 310 | 32 ms | 32–34 ms |
+| `ecdsa-p256` | 3 | 592 783 | 46 ms | 45–47 ms |
+| `lms` | 1 | 2 659 761 | 60 ms | 57–62 ms |
+| `lms` | 3 | 8 130 131 | 154 ms | 147–158 ms |
+| `lms-w1` | 1 | 334 205 | 31 ms | 30–32 ms |
+| `lms-w1` | 3 | 996 806 | 47 ms | 45–48 ms |
+| `xmss` | 1 | 3 962 149 | 102 ms | 101–106 ms |
+| `xmss` | 3 | 11 968 638 | 216 ms | 211–228 ms |
+
+Load average 11–14 of 16 threads from outside the bench.
+
+</details>
 
 | scheme | signature | verify / sig (N=1) | verify / sig (N=3 − N=1, ÷2) | input handling / sig | ≈ max N under 10M |
 |---|---:|---:|---:|---:|---:|
@@ -571,7 +659,7 @@ to N=3.
   at H=5, the same as W=8.
 - **XMSS (h=10) costs ~1.5× LMS W=8 per signature** (~3.94M cycles).
   In exchange each key signs 1 024 messages instead of 32.
-- **Public execution takes 22–216 ms per call** at every N measured,
+- **Public execution takes 23–218 ms per call** at every N measured,
   against minutes for a private TX.
 
 #### Public execution: LEZ v0.2.0-rc3 → `dev`
@@ -622,7 +710,7 @@ Each local-prove row is a **real prove** through
 against the actor-model guest binary for that scheme. The guest's stdin
 is exactly what the LEZ engine writes for a root call: a 4-byte
 little-endian length followed by the borsh-encoded `ReceiveInput`
-(`from: None`, not authorized, empty pre-state, the borsh `VerifyInput`
+(`from: None`, no grants, empty pre-state, the borsh `VerifyInput`
 as `message`), built by `lez_signature_bench::guest_input_frame`.
 Cycles and segment count come from `ProveInfo.stats`; prove time is
 wall-clock around the `prove(...)` call; receipt size is
@@ -630,13 +718,13 @@ wall-clock around the `prove(...)` call; receipt size is
 
 Each E2E row submits a real privacy-preserving transaction via
 `wallet::WalletCore::send_privacy_preserving_tx()` against a local
-standalone LEZ `dev` sequencer (see [Run the bench](#run-the-bench)).
+standalone LEZ sequencer (see [Run the bench](#run-the-bench)).
 Before the timed rows, each guest is deployed once through the program
 loader, paid by `--payer`; deploys are not timed. The wall clock wraps
 `send_privacy_preserving_tx` only, so it includes serialization,
 client-side proving (kernel + privacy-preserving circuit, compressed
 to a succinct receipt), the sequencer roundtrip, and confirmation. On
-`dev` every transaction pays a fee; with no public fee payer the wallet
+v0.4 every transaction pays a fee; with no public fee payer the wallet
 pays it inside the proof from the funded private account.
 
 Synthetic fixtures only — no captured oracle payloads. All signers
@@ -644,6 +732,48 @@ share the same message (`b"hello redstone"`) per row, signed with
 deterministic seeds.
 
 ### Run-to-run variance
+
+#### At v0.4.1
+
+The local matrix ran three times back to back on 2026-12-04 (one-segment
+rows first, then the long rows); E2E runs 1 and 2 ran on 2026-12-02 and
+run 3 on 2026-12-04. All were monitored every 10 s as described below.
+Cycle counts and receipt sizes were identical in every run.
+
+| | local rounds 1–3 | E2E run 1 | E2E run 2 | E2E run 3 |
+|---|---:|---:|---:|---:|
+| other host load, mean (cores of 16) | 0.84–1.08 | 0.71 | 0.56 | 1.19 |
+| other host load, max | 3.10 | 2.86 | 1.36 | 3.69 |
+| 10 s samples above 1.5 cores | 129 | 45 | 0 | 280 |
+| all-core clock, mean | 3.53–3.65 GHz | 3.49 GHz | 3.53 GHz | 3.57 GHz |
+| Tctl, mean | 93.7–97.0 °C | 96.3 °C | 96.8 °C | 94.9 °C |
+| swap-in | 268 MB | 0 | 0 | 141 MB |
+| matrix total (timed rows only) | 6 104 / 5 413 / 5 156 s | 10 551 s | 10 126 s | 10 640 s |
+
+Spread is max − min over the median: 7–30% (median 12%) for local
+proves, 2–14% (median 7%) end to end. The local spread is wider than at
+`dcbd318` (2–19%) with more outside load, and round 1 was the slowest
+for every long row.
+
+| scheme | N | local run 1 | run 2 | run 3 | spread | E2E run 1 | run 2 | run 3 | spread |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `noop` | 1 | 10.6 s | 8.7 s | 8.0 s | 30% | 306.2 s | 287.8 s | 289.5 s | 6% |
+| `ecdsa-secp256k1` | 1 | 115.6 s | 125.7 s | 116.5 s | 9% | 430.0 s | 411.1 s | 410.6 s | 5% |
+| `ecdsa-secp256k1` | 3 | 182.0 s | 183.3 s | 197.5 s | 8% | 514.6 s | 479.3 s | 479.5 s | 7% |
+| `schnorr-secp256k1` | 1 | 70.0 s | 71.0 s | 64.9 s | 9% | 370.4 s | 347.6 s | 348.6 s | 7% |
+| `schnorr-secp256k1` | 3 | 130.8 s | 138.8 s | 144.0 s | 10% | 443.4 s | 420.9 s | 413.3 s | 7% |
+| `ed25519` | 1 | 131.2 s | 140.7 s | 133.2 s | 7% | 424.3 s | 412.5 s | 414.7 s | 3% |
+| `ed25519` | 3 | 513.7 s | 423.3 s | 390.6 s | 29% | 725.4 s | 716.7 s | 779.2 s | 9% |
+| `ecdsa-p256` | 1 | 36.2 s | 34.3 s | 32.1 s | 12% | 317.1 s | 314.1 s | 359.1 s | 14% |
+| `ecdsa-p256` | 3 | 159.5 s | 145.4 s | 139.6 s | 14% | 417.0 s | 411.9 s | 441.0 s | 7% |
+| `lms` | 1 | 460.7 s | 411.7 s | 391.1 s | 17% | 727.3 s | 715.4 s | 724.5 s | 2% |
+| `lms` | 3 | 1383.6 s | 1277.7 s | 1062.1 s | 25% | 1654.8 s | 1556.2 s | 1608.7 s | 6% |
+| `lms-w1` | 1 | 73.7 s | 69.5 s | 64.3 s | 14% | 403.1 s | 377.3 s | 425.1 s | 12% |
+| `lms-w1` | 3 | 152.8 s | 146.6 s | 161.3 s | 10% | 593.1 s | 546.9 s | 598.4 s | 9% |
+| `xmss` | 1 | 616.7 s | 566.8 s | 553.5 s | 11% | 975.0 s | 924.5 s | 1045.4 s | 12% |
+| `xmss` | 3 | 2067.0 s | 1669.0 s | 1697.7 s | 23% | 2249.5 s | 2203.4 s | 2302.4 s | 4% |
+
+#### At `dcbd318`
 
 Each matrix (local and E2E) was run three times: run 1 on 2026-11-20
 (not monitored), run 2 on 2026-11-21 (local in the afternoon, E2E
@@ -762,20 +892,23 @@ size nor its prove time shows up in the main segment's cycle count:
 
 | | `schnorr-secp256k1` | `ecdsa-secp256k1` | Δ |
 |---|---:|---:|---:|
-| N=1 (both one 2^19 segment): receipt | 268 680 B | 491 815 B | +223 KB |
-| N=1: prove time, median (range) | 66.1 s (64.9–68.4) | 137.5 s (114.9–140.7) | **+71 s** (+50 to +72 per run) |
-| N=3 (both one 2^20 segment): receipt | 282 344 B | 505 483 B | +223 KB |
+| N=1 (both one 2^19 segment): receipt | 268 686 B | 491 821 B | +223 KB |
+| N=1: prove time, median (range) | 70.0 s (64.9–71.0) | 116.5 s (115.6–125.7) | **+47 s** (+46 to +55 per run) |
+| N=3 (both one 2^20 segment): receipt | 282 350 B | 505 489 B | +223 KB |
 
-At N=3 the `ecdsa-secp256k1` row (median 207.6 s) is ~60–75 s above
-the other single-2^20-segment rows (130.8–147.5 s). The digest is
+(v0.4.1. At `dcbd318` the N=1 gap was +71 s, +50 to +72 per run.)
+
+At N=3 the `ecdsa-secp256k1` row (median 183.3 s) is ~40–50 s above
+the other single-2^20-segment rows (133.2–145.4 s). The digest is
 computed once per message, so one keccak proof covers all N signers.
-That ~50–75 s and ~223 KB are a fixed cost of using keccak at
+That ~40–75 s and ~223 KB are a fixed cost of using keccak at
 all; switching the prehash to sha256 would remove them but break
 Ethereum compatibility, which DIA and RedStone both need. The extra
 keccak work a real oracle verifier adds (EIP-712 struct hashing, or one
 package hash per RedStone signer) is a few more permutations; whether
 they still fit in one keccak proof was not measured. The privacy
-circuit itself also calls keccak (192 calls per private TX).
+circuit itself also calls keccak (64 calls per private TX at v0.4.1,
+192 at `dcbd318`).
 
 ## Build
 
@@ -867,10 +1000,10 @@ RISC0_DEV_MODE=0 cargo run --release --bin bench -- \
 > include the fix (#1141), so no patch is needed. Before v0.4.1 the
 > import flag was `--private-key`.
 
-The local matrix takes **~45–50 minutes** on the reference machine. At
-v0.4.1 the 15-row end-to-end matrix takes **~3 h 00–10 min** on an idle
-host (3 h 08 min and 3 h 01 min), deploys included; the timed
-transactions sum to 2 h 49–56 min. At `98c3f9e` it took 3 h 27 min on a
+At v0.4.1 the 15-row local matrix takes **~1.5 h** on the reference
+machine (~50 min without `lms-w1` and `xmss`), and the 15-row
+end-to-end matrix **~3 h 00–10 min** (3 h 08, 3 h 01 and 3 h 09 min),
+deploys included; the timed transactions sum to 2 h 49–57 min. At `98c3f9e` it took 3 h 27 min on a
 busy host; the 11-row `dcbd318` matrix took ~2 h 45–55 min.
 
 ## Lint and test
@@ -951,14 +1084,11 @@ Deliberately deferred (see [`SPEC.md`](./SPEC.md) §9):
   3-of-N cost meaningfully; out of the headline matrix.
 - **N-sweep** beyond {1, 3} for the winning scheme.
 - **Multi-machine numbers.** Cycles generalize; prove time doesn't.
-- **Split the E2E wrapper** (~280–295 s per TX at v0.4.1, down from
+- **Split the E2E wrapper** (~270–300 s per TX at v0.4.1, down from
   ~600 s at `dcbd318`) into circuit, deployed-program composition and
   compression. erhant profiled the circuit itself on
   logos-blockchain/logos-execution-zone#1146: the payer note's one
   remaining ML-KEM encapsulation is now 62% of it.
-- **A third v0.4.1 E2E run** (the current numbers are the mean of two;
-  the third was discarded after a laptop suspend), and the local-prove
-  matrix at v0.4.1 including `lms-w1` and `xmss`.
 - **RedStone payload parsing**, with per-signer messages (each RedStone
   node signs its own package; our fixtures share one message).
 - **DIA EIP-712 verifier** on top of the `ecdsa-secp256k1` N=1 guest,

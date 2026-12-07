@@ -39,9 +39,9 @@ decision note are the primary artifacts.
 
 - LEZ @ v0.4.1 (`3478211`; the v0.4 actor model: `lee`, `lee_core`,
   `program_loader_core`, `wallet`), which includes the fee
-  optimizations of logos-execution-zone#1146. E2E numbers were measured
-  at v0.4.1; local-prove and public numbers at `dev` @ `dcbd318f0`,
-  where guest cycle counts are within 160 user cycles of v0.4.1. Originally written against
+  optimizations of logos-execution-zone#1146. All current numbers were
+  measured at v0.4.1; earlier numbers at `dev` @ `dcbd318f0` are kept
+  for comparison. Originally written against
   v0.2.0-rc3 (`nssa`, `nssa_core`, `wallet`, `common`); see the README
   for the migration and the before/after numbers.
 - `risc0-zkvm` 3.1.0 (was 3.0.5)
