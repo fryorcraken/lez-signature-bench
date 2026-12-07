@@ -471,8 +471,8 @@ put `ed25519` N=3 at 1243.6 s (+861 s); runs 2 and 3 did not repeat it.
 LEZ publishes prover numbers in
 [`docs/benchmarks/cycle_bench.md`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/docs/benchmarks/cycle_bench.md),
 but they were measured on 2026-10-06 (Apple M2 Pro, CPU only, risc0
-3.0.5), before the actor model (#935, merged 2026-10-14) and the proven
-fee (#1125). Running LEZ's own harness, unmodified, on this laptop
+3.0.5), before the actor model (#935, merged 2026-10-14) and the
+in-proof fee (#985, merged 2026-10-29; #1125 added the explicit tip). Running LEZ's own harness, unmodified, on this laptop
 (`cargo run --release -p cycle_bench --features ppe -- --ppe`), once at
 v0.4.1 on 2026-12-04 (other host activity ~1.3 cores) and once at
 `dcbd318f0`:
